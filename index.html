@@ -18,11 +18,11 @@
             font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
             background-color: var(--bg-color);
             display: flex;
-            justify-content: center;
-            align-items: center;
+            justify-content: flex-start;
+            align-items: flex-start;
             min-height: 100vh;
             margin: 0;
-            padding: 20px;
+            padding: 40px;
         }
 
         .container {
@@ -31,7 +31,8 @@
             border-radius: 12px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.1);
             width: 100%;
-            max-width: 900px;
+            max-width: 800px;
+            z-index: 1;
         }
 
         h1 {
@@ -111,54 +112,63 @@
             background-color: #fef2f2;
         }
 
-        /* Calculator Modal Styles */
-        .modal-overlay {
+        /* Draggable Calculator Styles */
+        .calc-window {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
+            top: 100px;
+            left: 850px;
+            background: #334155;
+            padding: 0;
+            border-radius: 12px;
+            width: 280px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            z-index: 1000;
+            user-select: none;
         }
 
-        .calculator {
-            background: #334155;
-            padding: 20px;
-            border-radius: 16px;
-            width: 300px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        .calc-header {
+            background: #1e293b;
+            color: white;
+            padding: 10px;
+            border-radius: 12px 12px 0 0;
+            cursor: move;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+
+        .calc-body {
+            padding: 15px;
         }
 
         .calc-display {
             background: #1e293b;
             color: #38bdf8;
             font-family: monospace;
-            font-size: 1.5rem;
-            padding: 15px;
+            font-size: 1.4rem;
+            padding: 12px;
             text-align: right;
             border-radius: 8px;
             margin-bottom: 15px;
-            min-height: 40px;
+            min-height: 30px;
             word-break: break-all;
         }
 
         .calc-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
+            gap: 8px;
         }
 
         .calc-btn {
             background: #475569;
             border: none;
             color: white;
-            padding: 15px;
-            border-radius: 8px;
-            font-size: 1.2rem;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 1.1rem;
             cursor: pointer;
             transition: transform 0.1s, background 0.2s;
         }
@@ -177,17 +187,6 @@
         .calc-btn.eq:hover { background: #60a5fa; }
         .calc-btn.clear { background: var(--error-color); }
 
-        .modal-close {
-            margin-top: 15px;
-            width: 100%;
-            padding: 10px;
-            background: #94a3b8;
-            border: none;
-            color: white;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-
         .total-row {
             font-weight: bold;
             background-color: #f8fafc;
@@ -198,6 +197,12 @@
             font-size: 0.9rem;
             color: #64748b;
             line-height: 1.6;
+        }
+
+        .close-icon {
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 0 5px;
         }
     </style>
 </head>
@@ -230,20 +235,24 @@
 
     <div class="instruction">
         【使い方】<br>
-        1. 「計算」列のセルをクリックして電卓を開きます。<br>
-        2. 各都道府県の収穫量を合計（2388）で割って、割合を計算しましょう。<br>
-        3. 計算結果を見て「割合(%)」に小数第一位まで（四捨五入して）入力してください。
+        1. 「計算」列をクリックして電卓を開きます。<br>
+        2. 電卓は上のバーをドラッグして<b>好きな位置に移動</b>できます。<br>
+        3. 計算結果を見て「割合(%)」に小数第一位まで入力してください。
     </div>
 </div>
 
-<!-- Calculator Modal -->
-<div class="modal-overlay" id="modal">
-    <div class="calculator">
+<!-- Draggable Calculator Window -->
+<div class="calc-window" id="calcWindow">
+    <div class="calc-header" id="calcHeader">
+        <span>電卓 (ドラッグで移動)</span>
+        <span class="close-icon" onclick="closeCalculator()">×</span>
+    </div>
+    <div class="calc-body">
         <div class="calc-display" id="display">0</div>
         <div class="calc-grid">
             <button class="calc-btn clear" onclick="clearCalc()">C</button>
-            <button class="calc-btn op" onclick="inputOp('/')">÷</button>
-            <button class="calc-btn op" onclick="inputOp('*')">×</button>
+            <button class="calc-btn op" onclick="inputOp('÷')">÷</button>
+            <button class="calc-btn op" onclick="inputOp('×')">×</button>
             <button class="calc-btn op" onclick="backspace()">←</button>
             
             <button class="calc-btn" onclick="inputDigit('7')">7</button>
@@ -264,7 +273,6 @@
             <button class="calc-btn" onclick="inputDigit('0')">0</button>
             <button class="calc-btn eq" onclick="calculate()">＝</button>
         </div>
-        <button class="modal-close" onclick="closeModal()">キャンセル</button>
     </div>
 </div>
 
@@ -285,8 +293,6 @@
     const tbody = document.getElementById('table-body');
     data.forEach((item, index) => {
         const row = document.createElement('tr');
-        
-        // 正解の割合（四捨五入して小数第一位）
         const correctRatio = Math.round((item.amount / totalAmount) * 100 * 10) / 10;
 
         row.innerHTML = `
@@ -304,19 +310,19 @@
         tbody.appendChild(row);
     });
 
-    // Calculator Logic
-    const modal = document.getElementById('modal');
+    // Calculator Window Element
+    const calcWindow = document.getElementById('calcWindow');
     const display = document.getElementById('display');
 
     function openCalculator(index) {
         activeRowIndex = index;
         currentInput = "0";
         updateDisplay();
-        modal.style.display = 'flex';
+        calcWindow.style.display = 'block';
     }
 
-    function closeModal() {
-        modal.style.display = 'none';
+    function closeCalculator() {
+        calcWindow.style.display = 'none';
     }
 
     function updateDisplay() {
@@ -333,6 +339,8 @@
     }
 
     function inputOp(op) {
+        // Prevent multiple consecutive operators
+        if (currentInput.endsWith(" ")) return;
         currentInput += " " + op + " ";
         updateDisplay();
     }
@@ -354,17 +362,16 @@
 
     function calculate() {
         try {
-            // Replace visual operators with JS operators
+            // Replace visual operators with JS operators for eval
             const expression = currentInput.replace(/÷/g, '/').replace(/×/g, '*');
             const result = eval(expression);
             
-            // Format for display in the table
             const formulaText = `${currentInput} = ${result}`;
             const targetCell = document.getElementById(`calc-${activeRowIndex}`);
             targetCell.innerText = formulaText;
             targetCell.classList.remove('empty');
             
-            closeModal();
+            // Keep the window open so user can see it while typing ratio
         } catch (e) {
             display.innerText = "Error";
             setTimeout(() => { currentInput = "0"; updateDisplay(); }, 1000);
@@ -381,7 +388,6 @@
             return;
         }
 
-        // Allow for minor rounding differences if needed, but here we expect precise rounded value
         if (Math.abs(userValue - correct) < 0.01) {
             input.className = 'correct';
         } else {
@@ -389,12 +395,33 @@
         }
     }
 
-    // Close modal on click outside
-    window.onclick = function(event) {
-        if (event.target == modal) {
-            closeModal();
-        }
-    }
+    // --- DRAG LOGIC ---
+    let isDragging = false;
+    let offsetX, offsetY;
+
+    const calcHeader = document.getElementById('calcHeader');
+
+    calcHeader.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        offsetX = e.clientX - calcWindow.getBoundingClientRect().left;
+        offsetY = e.clientY - calcWindow.getBoundingClientRect().top;
+        calcHeader.style.cursor = 'grabbing';
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        
+        const x = e.clientX - offsetX;
+        const y = e.clientY - offsetY;
+        
+        calcWindow.style.left = x + 'px';
+        calcWindow.style.top = y + 'px';
+    });
+
+    document.addEventListener('mouseup', () => {
+        isDragging = false;
+        calcHeader.style.cursor = 'move';
+    });
 </script>
 
 </body>
